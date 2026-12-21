@@ -124,7 +124,7 @@
   const renderStats = () => {
     statsBar.innerHTML = `
       <div class="stat" data-key="savings"><span>비상금</span><b>${state.savings.toLocaleString()}만 원</b></div>
-      <div class="stat" data-key="bond"><span>이웃 관계</span><b class="dots">${dots(state.bond)}</b></div>
+      <div class="stat" data-key="bond"><span>가까운 사람</span><b class="dots">${dots(state.bond)}</b></div>
       <div class="stat" data-key="voice"><span>시민 참여</span><b class="dots">${dots(state.voice)}</b></div>`;
   };
 
