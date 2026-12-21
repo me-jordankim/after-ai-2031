@@ -10,7 +10,7 @@ window.PROFILE_FIELDS = [
   {
     key: "job",
     label: "직업",
-    hint: "사무·전문직은 회계, 법률, 번역, 마케팅처럼 문서와 숫자를 다루는 일입니다.",
+    hint: "사무·전문직은 회계, 법률, 번역, 마케팅처럼 문서를 다루는 일입니다.",
     options: [
       ["office", "사무·전문직"], ["tech", "개발·IT·AI 업계"], ["field", "생산·현장·기술직"], ["care", "돌봄·의료·교육"],
       ["service", "판매·서비스직"], ["self", "자영업"], ["student", "학생·취업 준비"], ["retired", "은퇴·무직"],
@@ -24,19 +24,17 @@ window.PROFILE_FIELDS = [
       const size = householdSize(raw.family || "single");
       const monthly = window.MEDIAN_INCOME[size];
       const won = (n) => `${Math.round(n / 10000).toLocaleString()}만 원`;
-      const base = `입력하지 않으면 2026년 기준 중위소득으로 계산합니다. ${size}인 가구 기준 월 ${won(monthly)}, 연 ${won(monthly * 12)}입니다.`;
-      return raw.family ? base : `${base} 가구 형태를 고르면 그에 맞춰 바뀝니다.`;
+      return `건너뛰면 ${size}인 가구 중위소득인 연 ${won(monthly * 12)}으로 봅니다.`;
     },
     options: [["u3", "3천만 원 미만"], ["3to6", "3천만~6천만 원"], ["6to10", "6천만~1억 원"], ["o10", "1억 원 이상"]] },
   { key: "region", label: "거주 지역", options: [["seoul", "서울"], ["metro", "경기·인천"], ["city", "광역시"], ["rural", "그 외 지역"]] },
   { key: "home", label: "주거 형태", options: [["apt", "아파트"], ["villa", "빌라·다세대"], ["officetel", "오피스텔"], ["house", "단독주택"]] },
   { key: "tenure", label: "자가·전세·월세", options: [["monthly", "월세"], ["jeonse", "전세"], ["ownLoan", "자가 (대출 있음)"], ["ownFree", "자가 (대출 없음)"], ["parents", "부모님 집"]] },
-  { key: "extra", label: "사는 집 외 보유 주택", hint: "입력하지 않으면 없음으로 봅니다.", options: [["0", "없음"], ["1", "1채"], ["2", "2채 이상"]] },
+  { key: "extra", label: "사는 집 외 보유 주택", options: [["0", "없음"], ["1", "1채"], ["2", "2채 이상"]] },
   {
     key: "stocks",
     label: "주식 투자",
     multi: true,
-    hint: "해당하는 항목을 모두 골라 주세요. 입력하지 않으면 투자 안 함으로 봅니다.",
     options: [["none", "투자 안 함"], ["kr", "국내 주식"], ["usOther", "AI 무관 미국 주식"], ["usAI", "AI 관련 미국 주식"]],
   },
   {

@@ -285,3 +285,5 @@ a { color: var(--accent); }
 /* 속마음 */
 .thought { margin: 0 0 1.1em; color: var(--accent); opacity: 0.92; }
 .story:empty { min-height: 0; }
+
+.how:has(+ .how) { margin-bottom: 10px; }

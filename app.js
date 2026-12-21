@@ -82,23 +82,9 @@
       row.appendChild(chips);
       form.appendChild(row);
     }
-    const n = Object.keys(raw).length;
-    $("profile-count").textContent = n ? `${n}개 항목 선택` : "선택 항목 없음";
   };
 
   const labelOf = (key, v) => window.PROFILE_FIELDS.find((f) => f.key === key)?.options.find((o) => o[0] === v)?.[1];
-
-  const profileSummary = (r, s) => {
-    const parts = window.PROFILE_FIELDS.filter((f) => r[f.key] != null).map((f) => {
-      const labels = [].concat(r[f.key]).map((v) => labelOf(f.key, v)).filter(Boolean);
-      return `<li><span>${esc(f.label)}</span>${esc(labels.join(", "))}</li>`;
-    });
-    const notes = [];
-    if (s.p.incomeDefaulted) notes.push(`가구 연 소득은 2026년 기준 중위소득(${s.p.householdSize}인 가구 월 ${Math.round(s.p.medianMonthly / 10000).toLocaleString()}만 원)으로 계산했습니다.`);
-    if (r.extra == null || r.stocks == null) notes.push("입력하지 않은 자산 항목은 없음으로 봤습니다.");
-    if (!parts.length) notes.unshift("입력한 조건이 없어 기본 설정(30대, 사무·전문직, 서울, 월세)으로 읽었습니다.");
-    return (parts.length ? `<ul class="profile-list">${parts.join("")}</ul>` : "") + notes.map((n) => `<p class="muted">${esc(n)}</p>`).join("");
-  };
 
   // ---------- 상태 ----------
   const freshState = (r) => {
@@ -370,7 +356,7 @@
           <div class="compare-card c-${f.ending}"><span>보낸 사람</span><b>${esc(fe.label)}</b><em>${esc(fe.title)}</em></div>
           <div class="compare-card c-${reached}"><span>나</span><b>${esc(me.label)}</b><em>${esc(me.title)}</em></div>
         </div>
-        <p class="muted">${same ? "같은 결말에 닿았습니다." : "서로 다른 결말에 닿았습니다. 내 결말 링크를 보내 비교해 보세요."}</p>
+        <p class="muted">${same ? "같은 결말에 닿았습니다." : "서로 다른 결말에 닿았습니다."}</p>
       </div>`;
   };
 
@@ -385,7 +371,7 @@
       ${friendCompareHtml(reached)}
       <div class="share-box">
         <h4>내 결말 공유</h4>
-        <p class="muted small">링크를 받은 사람에게 보여 줄 정보를 골라 주세요. 끈 항목은 링크에 아예 담기지 않습니다. 결말 이름과 한 줄 요약은 늘 공개됩니다.</p>
+        <p class="muted small">친구에게 보여 줄 정보만 켜 두세요. 꺼 둔 정보는 링크에 담기지 않습니다.</p>
         <div class="disclose"></div>
         <div class="share-url"></div>
         <div class="share-actions">
@@ -393,17 +379,14 @@
           <button class="ghost" data-act="copy">링크 복사</button>
         </div>
       </div>
-      <h3>세 갈래 결말</h3>
-      <p class="muted">선택에 따라 행복, 평범, 절망 결말 가운데 하나에 닿습니다. 다른 탭을 누르면 다른 선택을 했을 때의 결말을 읽을 수 있습니다.</p>
+      <h3>다른 길을 골랐다면</h3>
       <div class="tabs" role="tablist">${tabs}</div>
       <div class="tab-body"></div>
       <div class="recap">
-        <h4>입력한 조건</h4>
-        ${profileSummary(raw, state)}
         <h4>내가 고른 길</h4>
         <ol class="picks">${log.filter((l) => l.choice != null).map((l) => `<li>${esc(l.text || "")}</li>`).join("")}</ol>
       </div>
-      <p class="disclaimer">이 이야기는 소설입니다. 등장하는 수치와 전망은 지어낸 것이며, 투자나 주거 결정의 근거가 아닙니다. 기준 중위소득은 보건복지부가 고시한 2026년 값입니다.</p>
+      <p class="disclaimer">이 이야기는 소설입니다. 숫자와 전망은 지어낸 것이니 투자나 집 문제를 정하는 근거로 삼지 말아 주세요.</p>
       <div class="end-actions">
         <button class="continue" data-act="same">같은 조건으로 다시 읽기</button>
         <button class="ghost" data-act="change">조건 바꿔 다시 읽기</button>
@@ -421,7 +404,7 @@
         ? items
             .map(([k, label, value]) => `<button type="button" class="toggle${shown.has(k) ? " on" : ""}" data-k="${k}" aria-pressed="${shown.has(k)}"><span class="box"></span><span class="t">${esc(label)}</span><span class="v">${esc(value)}</span></button>`)
             .join("")
-        : '<p class="muted small">입력한 조건이 없어 공개 범위를 고를 항목이 없습니다.</p>';
+        : "";
       discloseBox.querySelectorAll(".toggle").forEach((b) =>
         b.addEventListener("click", (ev) => {
           ev.stopPropagation();
@@ -443,7 +426,7 @@
       body.innerHTML = `
         <div class="tab-title">${esc(e.title)}</div>
         ${summaryHtml(k, state)}
-        ${isReached ? '<p class="muted">이 결말의 본문은 위에 있습니다.</p>' : `<div class="alt-text">${text}</div><p class="hint"><span>이 결말로 가는 길</span>${esc(e.hint)}</p>`}`;
+        ${isReached ? "" : `<div class="alt-text">${text}</div><p class="hint"><span>이 결말로 가는 길</span>${esc(e.hint)}</p>`}`;
     };
     panel.querySelectorAll(".tab").forEach((t) =>
       t.addEventListener("click", (ev) => {

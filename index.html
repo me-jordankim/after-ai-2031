@@ -25,7 +25,7 @@
       <p class="kicker">짧은 인터랙티브 소설</p>
       <h1>배당일</h1>
       <p class="lede">2031년. 화폐는 사라지지 않았고, 일자리는 사라졌습니다. 사람들은 매달 25일 국민AI배당을 받아 삽니다.</p>
-      <p class="how">지금 당신의 나이, 직업, 집, 투자 상황을 고르면 5년 뒤 당신의 이야기가 그에 맞게 펼쳐집니다. 모든 항목은 선택 입력입니다. 입력을 마친 뒤 전체판(10분)과 3분 요약판 가운데 하나를 골라 읽습니다.</p>
+      <p class="how">지금의 당신 그대로 5년 뒤의 하루를 살아 봅니다. 당신은 어떤 결말에 닿을까요?</p>
       <div class="intro-actions">
         <button id="begin" class="continue">시작하기</button>
         <button id="resume" class="link" hidden>읽던 곳부터 이어 읽기</button>
@@ -36,7 +36,7 @@
       <p class="kicker">친구가 보낸 결말</p>
       <h2 class="profile-title">2031년, 이 사람은</h2>
       <div id="shared-body"></div>
-      <p class="how">당신의 조건이라면 어떤 결말에 닿을까요? 다 읽고 나면 이 결말과 나란히 비교해 볼 수 있습니다.</p>
+      <p class="how">같은 2031년, 당신이라면 어떤 결말에 닿을까요?</p>
       <div class="intro-actions">
         <button id="shared-begin" class="continue">나도 읽어 보기</button>
       </div>
@@ -45,13 +45,12 @@
     <section id="profile" class="profile" hidden>
       <p class="kicker">지금 당신의 상황</p>
       <h2 class="profile-title">2026년의 당신</h2>
-      <p class="how">해당하는 항목만 골라 주세요. 한 번 더 누르면 선택이 풀립니다. 소득을 입력하지 않으면 2026년 기준 중위소득으로, 보유 주택과 주식을 입력하지 않으면 없음으로 계산합니다. 입력한 내용은 이 브라우저에만 저장되며 어디에도 전송되지 않습니다.</p>
+      <p class="how">지금 당신의 모습이 5년 뒤 당신의 집, 일, 돈을 정합니다. 모르거나 밝히기 싫은 항목은 건너뛰셔도 됩니다. 가장 흔한 경우로 채워 이야기를 이어 갑니다.</p>
+      <p class="how">고른 내용은 이 기기에만 남고 어디로도 보내지 않습니다.</p>
       <div id="profile-fields"></div>
       <div class="profile-meta">
-        <p class="muted">아무 항목도 고르지 않아도 읽을 수 있습니다. 아래에서 어떤 판으로 읽을지 골라 주세요.</p>
         <button id="profile-reset" class="link">선택 초기화</button>
         <button id="profile-back" class="link">처음으로</button>
-        <span id="profile-count" class="muted"></span>
       </div>
       <div class="profile-actions">
         <button id="profile-full" class="continue">전체판 읽기 <small>10분</small></button>
