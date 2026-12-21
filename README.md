@@ -21,7 +21,7 @@ python3 -m http.server 5178
 
 ## 파일
 
-- `story.js`: 입력 항목, 장면, 결말, 빠르게 읽기용 문장
+- `story.js`: 입력 항목, 장면, 결말
 - `app.js`: 화면 진행, 결말 탭, 공유
 - `share.js`: 공유 링크 코드
 - `style.css`: 화면 스타일

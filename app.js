@@ -1,5 +1,5 @@
 // 배당일 화면 동작입니다.
-// 첫 화면 → 조건 입력(모두 선택) → 이야기(천천히 읽기 또는 빠르게 읽기) → 결말 순서로 진행합니다.
+// 첫 화면 → 조건 입력(모두 선택) → 이야기 → 결말 순서로 진행합니다.
 // 처음은 절망편이고 늘 절망 결말로 끝납니다. 절망편을 끝까지 읽으면 희망편이 열립니다.
 // 조건과 진행 상황은 이 브라우저의 localStorage에만 저장합니다.
 // 공유 링크(/r/코드)로 들어오면 보낸 사람의 결말을 먼저 보여 줍니다.
@@ -234,11 +234,10 @@
     if (!node) throw new Error("없는 장면: " + id);
     if (node.onEnter) node.onEnter(state);
     if (node.chapter) enqueue(() => append(blockEl({ t: "chapter", s: node.chapter })));
-    showBlocks(mode === "quick" ? window.QUICK[id] : node.blocks);
+    showBlocks(node.blocks);
     enqueue(() => {
       if (node.choices) return showChoices(id, node);
       const next = val(node.next, state);
-      if (mode === "quick") return advance(next);
       showContinue(next);
     });
   };
@@ -285,14 +284,14 @@
     applyEffect(c.effect);
     log.push({ node: id, choice: i, text });
     save();
-    showBlocks(mode === "quick" ? (c.after || []).filter((b, i) => i === 0 || (b && b.hook)) : c.after);
+    showBlocks(c.after);
     goTo(val(c.next, state));
   };
 
   // ---------- 결말 ----------
   const endingBlocks = (key, s) => {
     const list = window.ENDINGS[key].blocks.map((b) => normalize(b, s)).filter((b) => visible(b, s));
-    return mode === "quick" && s === state ? [list[0], list[list.length - 1]] : list;
+    return list;
   };
 
   // 요약 줄마다 필요한 정보입니다. 공유받은 화면에서는 공개된 정보로 쓸 수 있는 줄만 보여 줍니다.
@@ -463,7 +462,6 @@
       <div class="end-actions">
         ${scenario === "hope" && reached === "happy" ? `<button class="continue" data-act="same2">다른 선택으로 다시 읽기</button>` : ""}
         <button class="ghost" data-act="change">내 상황 바꿔 다시 읽기</button>
-        <button class="ghost" data-act="mode">${mode === "quick" ? "천천히 다시 읽기" : "빠르게 다시 읽기"}</button>
       </div>
       <p class="repo">만든 과정이 궁금하다면 <a href="${REPO_URL}" target="_blank" rel="noopener">${REPO_URL.replace("https://", "")}</a></p>`;
 
@@ -534,10 +532,6 @@
       startStory(false, true);
     });
     on("change", () => openProfile());
-    on("mode", () => {
-      mode = mode === "quick" ? "full" : "quick";
-      startStory(false, true);
-    });
     if (body) show(reached);
     return panel;
   };
@@ -584,7 +578,7 @@
     const saved = resume ? read(SAVE_KEY, null) : null;
     if (saved) {
       raw = saved.raw || {};
-      mode = saved.mode || "full";
+      mode = "full";
       scenario = saved.scenario || "despair";
     } else if (!keepRaw && !raw) raw = {};
     state = freshState(raw);
@@ -603,7 +597,6 @@
     goTo("start");
     for (const step of saved.log) {
       if (step.choice == null) {
-        if (mode === "quick") continue; // 요약판은 자동으로 넘어갑니다.
         [...story.querySelectorAll(".choices")].pop()?.remove();
         advance(step.node);
       } else choose(step.node, step.choice);
@@ -630,7 +623,6 @@
     startStory(false, true);
   };
   bind("profile-full", () => startWith("full"));
-  bind("profile-quick", () => startWith("quick"));
   bind("profile-reset", () => {
     raw = {};
     renderProfileForm();
