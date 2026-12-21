@@ -151,11 +151,14 @@ a { color: var(--accent); }
 .chip.on { background: var(--accent); border-color: var(--accent); color: #1a1408; font-weight: 600; }
 .profile-actions {
   position: sticky; bottom: 0; z-index: 5;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-  padding: 16px 0 calc(16px + var(--safe-b)); margin-top: 12px;
-  background: linear-gradient(transparent, var(--bg) 22%);
+  display: flex; gap: 10px;
+  margin: 8px -24px 0; padding: 12px 24px calc(12px + var(--safe-b));
+  background: var(--bg); border-top: 1px solid var(--line);
+  box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.35);
 }
-.profile-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.profile-actions button { flex: 1 1 0; }
+.profile-meta { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; padding: 18px 0 8px; border-top: 1px solid var(--line); }
+.profile-meta .muted { flex: 1 1 100%; margin: 0; }
 
 /* ---------- 결말 ---------- */
 .ending-mark {
@@ -243,7 +246,8 @@ a { color: var(--accent); }
   .stats { gap: 12px; font-size: 12px; padding-left: 10px; padding-right: 10px; }
   .stat { gap: 5px; padding: 2px 4px; }
   .intro-actions .continue, .intro-actions .ghost { flex: 1 1 100%; }
-  .profile-actions .continue, .profile-actions .ghost { flex: 1 1 calc(50% - 5px); padding: 12px 10px; }
+  .profile-actions { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; }
+  .profile-actions .continue, .profile-actions .ghost { padding: 12px 10px; }
   .end-actions button { flex: 1 1 100%; }
   .ending-panel { padding: 18px 16px; margin-left: -4px; margin-right: -4px; }
   .tab { font-size: 13px; }
@@ -280,3 +284,4 @@ a { color: var(--accent); }
 
 /* 속마음 */
 .thought { margin: 0 0 1.1em; color: var(--accent); opacity: 0.92; }
+.story:empty { min-height: 0; }

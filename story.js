@@ -6,6 +6,7 @@
 // ---------- 프로필 입력 항목 ----------
 window.PROFILE_FIELDS = [
   { key: "age", label: "나이대", options: [["20", "20대"], ["30", "30대"], ["40", "40대"], ["50", "50대"], ["60", "60대 이상"]] },
+  { key: "family", label: "가구 형태", options: [["single", "1인 가구"], ["couple", "부부·커플"], ["kids", "자녀 있음"], ["care", "부모 부양"]] },
   {
     key: "job",
     label: "직업",
@@ -18,7 +19,14 @@ window.PROFILE_FIELDS = [
   {
     key: "income",
     label: "가구 연 소득",
-    hint: "입력하지 않으면 가구 형태에 맞는 2026년 기준 중위소득으로 계산합니다. 1인 가구는 월 256만 원, 4인 가구는 월 649만 원입니다.",
+    // 위에서 고른 가구 형태에 맞춰 중위소득 금액을 보여 줍니다.
+    hint: (raw) => {
+      const size = householdSize(raw.family || "single");
+      const monthly = window.MEDIAN_INCOME[size];
+      const won = (n) => `${Math.round(n / 10000).toLocaleString()}만 원`;
+      const base = `입력하지 않으면 2026년 기준 중위소득으로 계산합니다. ${size}인 가구 기준 월 ${won(monthly)}, 연 ${won(monthly * 12)}입니다.`;
+      return raw.family ? base : `${base} 가구 형태를 고르면 그에 맞춰 바뀝니다.`;
+    },
     options: [["u3", "3천만 원 미만"], ["3to6", "3천만~6천만 원"], ["6to10", "6천만~1억 원"], ["o10", "1억 원 이상"]] },
   { key: "region", label: "거주 지역", options: [["seoul", "서울"], ["metro", "경기·인천"], ["city", "광역시"], ["rural", "그 외 지역"]] },
   { key: "home", label: "주거 형태", options: [["apt", "아파트"], ["villa", "빌라·다세대"], ["officetel", "오피스텔"], ["house", "단독주택"]] },
@@ -37,7 +45,6 @@ window.PROFILE_FIELDS = [
     showIf: (raw) => (raw.stocks || []).some((x) => x !== "none"),
     options: [["s", "1천만 원 이하"], ["m", "1천만~1억 원"], ["l", "1억 원 이상"]],
   },
-  { key: "family", label: "가구 형태", options: [["single", "1인 가구"], ["couple", "부부·커플"], ["kids", "자녀 있음"], ["care", "부모 부양"]] },
 ];
 
 // 2026년 기준 중위소득(월, 원). 보건복지부 고시, 대한민국 정책브리핑 2025.08.07.

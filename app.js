@@ -58,7 +58,7 @@
       }
       const row = el("div", "field");
       row.appendChild(el("div", "field-label", `${esc(f.label)}${f.multi ? ' <span class="multi">복수 선택</span>' : ""}`));
-      if (f.hint) row.appendChild(el("div", "field-hint", esc(f.hint)));
+      if (f.hint) row.appendChild(el("div", "field-hint", esc(val(f.hint, raw))));
       const chips = el("div", "chips");
       for (const [value, label] of f.options) {
         const on = f.multi ? (raw[f.key] || []).includes(value) : raw[f.key] === value;
@@ -84,7 +84,6 @@
     }
     const n = Object.keys(raw).length;
     $("profile-count").textContent = n ? `${n}개 항목 선택` : "선택 항목 없음";
-    $("mode-label").textContent = mode === "quick" ? "3분 요약판" : "전체판";
   };
 
   const labelOf = (key, v) => window.PROFILE_FIELDS.find((f) => f.key === key)?.options.find((o) => o[0] === v)?.[1];
@@ -472,7 +471,7 @@
     });
     on("copy", async () => toast((await copyText(url)) ? "링크를 복사했습니다." : "복사하지 못했습니다. 주소를 길게 눌러 복사해 주세요."));
     on("same", () => startStory(false));
-    on("change", () => openProfile(mode));
+    on("change", () => openProfile());
     on("mode", () => {
       mode = mode === "quick" ? "full" : "quick";
       startStory(false, true);
@@ -501,9 +500,8 @@
   };
 
   // ---------- 화면 전환 ----------
-  const openProfile = (m) => {
+  const openProfile = () => {
     flush();
-    mode = m;
     showOnly(profileView);
     raw = read(PROFILE_KEY, {});
     renderProfileForm();
@@ -552,25 +550,18 @@
       e.stopPropagation();
       fn();
     });
-  bind("begin-full", () => openProfile("full"));
-  bind("begin-quick", () => openProfile("quick"));
-  bind("shared-full", () => {
+  bind("begin", () => openProfile());
+  bind("shared-begin", () => {
     history.replaceState(null, "", "/");
-    openProfile("full");
+    openProfile();
   });
-  bind("shared-quick", () => {
-    history.replaceState(null, "", "/");
-    openProfile("quick");
-  });
-  bind("profile-start", () => {
+  const startWith = (m) => {
+    mode = m;
     localStorage.setItem(PROFILE_KEY, JSON.stringify(raw));
     startStory(false, true);
-  });
-  bind("profile-skip", () => {
-    raw = {};
-    localStorage.setItem(PROFILE_KEY, "{}");
-    startStory(false, true);
-  });
+  };
+  bind("profile-full", () => startWith("full"));
+  bind("profile-quick", () => startWith("quick"));
   bind("profile-reset", () => {
     raw = {};
     renderProfileForm();
