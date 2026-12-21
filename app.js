@@ -356,7 +356,7 @@
           <div class="compare-card c-${f.ending}"><span>보낸 사람</span><b>${esc(fe.label)}</b><em>${esc(fe.title)}</em></div>
           <div class="compare-card c-${reached}"><span>나</span><b>${esc(me.label)}</b><em>${esc(me.title)}</em></div>
         </div>
-        <p class="muted">${same ? "같은 결말에 닿았습니다." : "서로 다른 결말에 닿았습니다."}</p>
+        <p class="muted">${same ? "보낸 사람과 같은 결말에 닿았습니다." : "보낸 사람과 다른 결말에 닿았습니다."}</p>
       </div>`;
   };
 
@@ -450,9 +450,9 @@
           if (err && err.name === "AbortError") return;
         }
       }
-      toast((await copyText(url)) ? "링크를 복사했습니다." : "복사하지 못했습니다. 주소를 길게 눌러 복사해 주세요.");
+      toast((await copyText(url)) ? "링크를 복사했습니다." : "이 브라우저에서는 자동으로 복사하지 못했습니다. 주소를 길게 눌러 복사해 주세요.");
     });
-    on("copy", async () => toast((await copyText(url)) ? "링크를 복사했습니다." : "복사하지 못했습니다. 주소를 길게 눌러 복사해 주세요."));
+    on("copy", async () => toast((await copyText(url)) ? "링크를 복사했습니다." : "이 브라우저에서는 자동으로 복사하지 못했습니다. 주소를 길게 눌러 복사해 주세요."));
     on("same", () => startStory(false));
     on("change", () => openProfile());
     on("mode", () => {
