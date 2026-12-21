@@ -44,7 +44,7 @@
   const showOnly = (view) => {
     for (const v of [intro, profileView, sharedView]) v.hidden = v !== view;
     if (view) story.innerHTML = "";
-    statsBar.hidden = !!view;
+    statsBar.hidden = true; // 소설처럼 읽히도록 점수판은 보여 주지 않습니다.
   };
 
   // ---------- 조건 입력 ----------
@@ -258,7 +258,7 @@
     applyEffect(c.effect);
     log.push({ node: id, choice: i, text });
     save();
-    showBlocks(mode === "quick" ? (c.after || []).slice(0, 1) : c.after);
+    showBlocks(mode === "quick" ? (c.after || []).filter((b, i) => i === 0 || (b && b.hook)) : c.after);
     goTo(val(c.next, state));
   };
 
@@ -351,7 +351,7 @@
     const same = f.ending === reached;
     return `
       <div class="compare">
-        <h4>링크를 보낸 사람과 비교</h4>
+        <h4>보낸 사람과 나</h4>
         <div class="compare-row">
           <div class="compare-card c-${f.ending}"><span>보낸 사람</span><b>${esc(fe.label)}</b><em>${esc(fe.title)}</em></div>
           <div class="compare-card c-${reached}"><span>나</span><b>${esc(me.label)}</b><em>${esc(me.title)}</em></div>
@@ -370,16 +370,16 @@
     panel.innerHTML = `
       ${friendCompareHtml(reached)}
       <div class="share-box">
-        <h4>내 결말 공유</h4>
-        <p class="muted small">친구에게 보여 줄 정보만 켜 두세요. 꺼 둔 정보는 링크에 담기지 않습니다.</p>
+        <h4>내 결말 보내기</h4>
+        <p class="muted small">받는 사람에게 보여 줄 정보만 켜 두세요. 꺼 둔 정보는 링크에 담기지 않습니다.</p>
         <div class="disclose"></div>
         <div class="share-url"></div>
         <div class="share-actions">
-          <button class="continue" data-act="share">공유하기</button>
+          <button class="continue" data-act="share">보내기</button>
           <button class="ghost" data-act="copy">링크 복사</button>
         </div>
       </div>
-      <h3>다른 길을 골랐다면</h3>
+      <h3>다른 결말도 읽어 보기</h3>
       <div class="tabs" role="tablist">${tabs}</div>
       <div class="tab-body"></div>
       <div class="recap">
@@ -388,11 +388,11 @@
       </div>
       <p class="disclaimer">이 이야기는 소설입니다. 숫자와 전망은 지어낸 것이니 투자나 집 문제를 정하는 근거로 삼지 말아 주세요.</p>
       <div class="end-actions">
-        <button class="continue" data-act="same">같은 조건으로 다시 읽기</button>
-        <button class="ghost" data-act="change">조건 바꿔 다시 읽기</button>
-        <button class="ghost" data-act="mode">${mode === "quick" ? "전체판으로 읽기" : "요약판으로 읽기"}</button>
+        <button class="continue" data-act="same">다른 선택으로 다시 읽기</button>
+        <button class="ghost" data-act="change">내 상황 바꿔 다시 읽기</button>
+        <button class="ghost" data-act="mode">${mode === "quick" ? "천천히 다시 읽기" : "빠르게 다시 읽기"}</button>
       </div>
-      <p class="repo">이 소설의 소스 코드 <a href="${REPO_URL}" target="_blank" rel="noopener">${REPO_URL.replace("https://", "")}</a></p>`;
+      <p class="repo">만든 과정이 궁금하다면 <a href="${REPO_URL}" target="_blank" rel="noopener">${REPO_URL.replace("https://", "")}</a></p>`;
 
     const discloseBox = panel.querySelector(".disclose");
     const urlBox = panel.querySelector(".share-url");
@@ -426,7 +426,7 @@
       body.innerHTML = `
         <div class="tab-title">${esc(e.title)}</div>
         ${summaryHtml(k, state)}
-        ${isReached ? "" : `<div class="alt-text">${text}</div><p class="hint"><span>이 결말로 가는 길</span>${esc(e.hint)}</p>`}`;
+        ${isReached ? "" : `<div class="alt-text">${text}</div><p class="hint"><span>이 결말의 나는</span>${esc(e.hint)}</p>`}`;
     };
     panel.querySelectorAll(".tab").forEach((t) =>
       t.addEventListener("click", (ev) => {
@@ -441,7 +441,7 @@
       });
     const e = window.ENDINGS[reached];
     on("share", async () => {
-      const text = `배당일, 2031년의 나는 ${e.label} "${e.title}"에 닿았습니다. ${e.logline}`;
+      const text = `5년 뒤 나는 ${e.label}에 닿았습니다. ${e.logline} 당신은 어떤 결말일까요?`;
       if (navigator.share) {
         try {
           await navigator.share({ title: "배당일", text, url });
@@ -476,10 +476,14 @@
     sessionStorage.setItem(FRIEND_KEY, JSON.stringify({ ending: data.ending }));
     const tags = window.PROFILE_FIELDS.filter((f) => data.raw[f.key] != null).flatMap((f) => [].concat(data.raw[f.key]).map((v) => labelOf(f.key, v)));
     $("shared-body").innerHTML = `
-      <div class="ending-mark mark-${data.ending}">${esc(e.label)} · ${esc(e.title)}</div>
+      <h2 class="profile-title">5년 뒤, 이 사람은<br /><span class="mark-${data.ending}">${esc(e.label)}</span>에 닿았습니다</h2>
+      <p class="shared-logline">${esc(e.logline)}</p>
       ${tags.length ? `<p class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : ""}
-      ${summaryHtml(data.ending, s, data.shown)}
-      ${picked.length ? `<h4 class="sub">보낸 사람이 고른 길</h4><ol class="picks">${picked.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}`;
+      <details class="shared-more">
+        <summary>이 사람의 2031년 자세히 보기</summary>
+        ${summaryHtml(data.ending, s, data.shown)}
+        ${picked.length ? `<h4 class="sub">이 사람이 고른 길</h4><ol class="picks">${picked.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
+      </details>`;
   };
 
   // ---------- 화면 전환 ----------

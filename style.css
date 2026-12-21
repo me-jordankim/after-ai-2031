@@ -287,3 +287,20 @@ a { color: var(--accent); }
 .story:empty { min-height: 0; }
 
 .how:has(+ .how) { margin-bottom: 10px; }
+
+/* 첫 화면 알림 미리보기 */
+.notice.teaser { margin: 0 0 28px; animation: teaser-in 0.9s ease-out 0.3s both; }
+.notice.teaser .when { float: right; color: var(--ink-dim); font-weight: 400; }
+.notice.teaser .blur { filter: blur(6px); user-select: none; }
+@keyframes teaser-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .notice.teaser { animation: none; } }
+
+/* 공유받은 화면 */
+.shared .profile-title .mark-happy { color: var(--happy); }
+.shared .profile-title .mark-normal { color: var(--normal); }
+.shared .profile-title .mark-despair { color: var(--despair); }
+.shared-logline { font-size: 18px; margin: 0 0 18px; }
+.shared-more { margin: 8px 0 28px; border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px; }
+.shared-more summary { cursor: pointer; padding: 12px 0; color: var(--ink-dim); min-height: 44px; display: flex; align-items: center; }
+.shared-more[open] summary { color: var(--ink); }
+.shared .muted.small { margin-top: 12px; }
