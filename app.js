@@ -427,14 +427,12 @@
       ${
         scenario === "despair"
           ? `<div class="hope-box">
-        <h4>희망편이 열렸습니다</h4>
-        <p>같은 일주일을 한 번 더 삽니다. 이번에는 내 선택에 따라 희망 결말에 닿을 수 있습니다.</p>
+        <h4>이대로 끝내긴 억울하다면</h4>
         <button class="continue" data-act="hope">희망편 시작하기</button>
       </div>`
           : reached === "despair"
             ? `<div class="hope-box">
-        <h4>이번에도 절망 결말입니다</h4>
-        <p>다른 선택을 하면 희망 결말에 닿을 수 있습니다.</p>
+        <h4>이번에도 꺼진 화면이네요</h4>
         <button class="continue" data-act="same">다른 선택으로 다시 하기</button>
       </div>`
             : ""
