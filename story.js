@@ -47,6 +47,9 @@ window.PROFILE_FIELDS = [
 
 // 2026년 기준 중위소득(월, 원). 보건복지부 고시, 대한민국 정책브리핑 2025.08.07.
 // 가구 형태별로 1인 가구=1인, 부부·커플과 부모 부양=2인, 자녀 있음=3인 가구로 봅니다.
+// 지금 모두가 받는 배당과, 기여 배당제가 통과됐을 때 등급별로 받을 배당입니다.
+window.NOW_PAY = 1840000;
+window.GRADE_PAY = { A: 2390000, B: 2020000, C: 1560000, D: 920000 };
 window.MEDIAN_INCOME = { 1: 2564238, 2: 4199292, 3: 5359036, 4: 6494738 };
 const householdSize = (family) => ({ single: 1, couple: 2, care: 2, kids: 3 })[family] || 1;
 const incomeBucket = (yearly) => (yearly < 30000000 ? "u3" : yearly < 60000000 ? "3to6" : yearly < 100000000 ? "6to10" : "o10");
@@ -96,8 +99,8 @@ window.deriveProfile = (raw = {}) => {
   p.grade = pts >= 5 ? "A" : pts >= 4 ? "B" : pts >= 2 ? "C" : "D";
   // 지금 배당과 등급제가 통과됐을 때의 배당입니다. 금액은 화면에 원 단위로 씁니다.
   const won = (n) => n.toLocaleString("ko-KR");
-  const nowPay = 1840000;
-  const newPay = { A: 2390000, B: 2020000, C: 1560000, D: 920000 }[p.grade];
+  const nowPay = window.NOW_PAY;
+  const newPay = window.GRADE_PAY[p.grade];
   p.nowPay = won(nowPay);
   p.gradePay = won(newPay);
   p.payDiff = won(Math.abs(newPay - nowPay));
@@ -134,6 +137,7 @@ const gradeReason = (p) =>
   ]
     .filter(Boolean)
     .join(", ");
+window.gradeReason = gradeReason;
 
 window.STORY = {
   start: {
@@ -694,24 +698,24 @@ for (const id of ["home_renter", "home_owner", "home_landlord", "home_parents"])
   for (const c of window.STORY[id].choices) c.after = [...(c.after || []), CHAPTER_HOOKS.home];
 
 // ---------- 결말 ----------
-// 결말은 행복, 평범, 절망 셋입니다. 선택으로 하나에 닿고, 나머지 둘은 결말 화면에서 읽을 수 있습니다.
+// 결말은 희망과 절망 둘입니다. 처음 읽는 절망편은 늘 절망 결말로 끝납니다.
+// 절망편을 끝까지 읽으면 희망편이 열리고, 희망편에서는 선택에 따라 희망 결말에 닿을 수 있습니다.
 window.decideEnding = (s) => {
+  if (s.scenario !== "hope") return "despair";
   let score = s.flags.voted ? 2 : -2;
   score += s.voice + s.bond;
   if (s.flags.coalition) score += 1;
   if (s.flags.path === "hands") score += 1;
   if (s.flags.path === "wait" && s.p.lostJob) score -= 1;
   if (s.savings < 300) score -= 1;
-  if (score >= 5) return "happy";
-  if (score <= 1) return "despair";
-  return "normal";
+  return score >= 4 ? "happy" : "despair";
 };
 
 const metroOf = (p) => ["seoul", "metro"].includes(p.region);
 
 window.ENDINGS = {
   happy: {
-    label: "행복 결말",
+    label: "희망 결말",
     title: "같은 줄",
     logline: "강아지 덕분에 다 같이 웃었고, 등급 없이 사는 법을 찾았습니다.",
     hint: "투표하러 줄을 섰고, 토론회에서 아는 사람들과 함께 목소리를 냈습니다.",
@@ -754,46 +758,6 @@ window.ENDINGS = {
         ["일", { office: "구청 주거 상담원으로 다시 일하게 됐습니다.", tech: "등급 AI의 문제를 파헤치는 일을 시작했습니다.", field: "동네 수리 공방이 자리를 잡았습니다.", care: "방문 돌봄 협동조합이 자리를 잡았습니다.", service: "등급을 묻지 않는 카페를 열었습니다.", self: "가게가 동네 사랑방으로 살아남았습니다.", student: "토론회에서 만난 어른들 덕에 첫 일자리를 얻었습니다.", retired: "동네 도서관 모임을 맡았습니다." }[p.job]],
         ["돈", "배당은 모두에게 같은 금액으로 유지됐습니다."],
         ["사람", "등급으로 갈라졌던 친구들이 다시 한자리에 모였습니다."],
-      ];
-    },
-  },
-
-  normal: {
-    label: "평범한 결말",
-    title: "다음 배당일",
-    logline: "등급제는 막혔지만 등급 앱은 남았고, 다들 화장실에서 몰래 봅니다.",
-    hint: "투표는 했지만, 사람들과는 거리를 두고 혼자 지켜봤습니다.",
-    blocks: [
-      "등급제는 부결됐다. 그런데 등급 앱은 사라지지 않았다. 아무도 대놓고 묻지 않을 뿐, 다들 몰래 확인한다. 주로 화장실에서.",
-      (s) => {
-        const p = s.p;
-        if (p.tenure === "monthly") return "이듬해 봄, 박 여사가 월세를 조금 올렸다. 등급은 안 물어봤다. 대신 귤이 작아졌다.";
-        if (p.tenure === "jeonse") return "보증금은 몇 달이나 늦게 돌려받았다. 새 집을 보러 갔더니 부동산 사장님이 슬쩍 물었다. 혹시 반려견 있으세요? 등급 좋은 걸로요.";
-        if (p.tenure === "ownLoan") return "은행 대출 심사표에서 등급 칸은 없어졌다. 대신 비고란이 생겼다. 다들 거기에 뭘 적는지 궁금해한다. 아마 등급이다.";
-        if (p.tenure === "ownFree") return "집은 그대로다. 관리비가 조금 올랐고, 엘리베이터에 닫힘 버튼을 아껴 달라는 안내문이 붙었다.";
-        return "부모님 집에 계속 산다. 아버지는 매달 등급 앱을 열어 보신다. 아직 D다. 사유는 바뀌었다. 최근 대화 상대가 TV와 자식뿐임.";
-      },
-      (s) => (s.p.landlord ? "지수는 계약을 연장했다. 부동산 사장님은 아직도 초코 얘기를 한다." : null),
-      (s) => (s.p.lostJob ? "며칠씩 도서관에서 자원봉사를 한다. 등급이 한 칸 올랐다. 기분이 좋아진 내가 싫다." : "같은 자리에서 한 해를 더 버텼다. 회사는 등급을 안 본다고 했다. 인사 평가표 맨 아래 작은 글씨만 빼면."),
-      "단톡방에서 등급 얘기는 금지어가 됐다. 대신 다들 로즈마리 사진만 올린다. 승연은 행복해 보인다.",
-      (s) =>
-        ({
-          kids: "아이는 이제 등급을 묻지 않는다. 학교에서 묻지 말라고 했단다. 대신 강아지를 사 달라고 한다.",
-          care: "어머니 요양원 비용이 조금 내렸다. 어머니는 아직도 등급을 혈액형인 줄 아신다.",
-          couple: "같이 사는 사람은 아직도 내 등급을 모른다. 나도 그 사람 등급을 모른다. 우리는 그렇게 평화롭게 산다.",
-          single: null,
-        })[s.p.family],
-      "해가 바뀌고 첫 배당일 아침, 휴대폰이 울렸다.",
-      { t: "notice", from: BOT, s: "1월 국민AI배당 1,910,000원이 입금되었어요. 이번 달 회원님의 등급도 확인해 보세요 😊" },
-      { t: "th", s: "안 볼 거야. ...안 볼 거라고. ...딱 한 번만 볼까?" },
-    ],
-    summary: (s) => {
-      const p = s.p;
-      return [
-        ["집", { monthly: "월세가 조금 올랐고, 귤은 작아졌습니다.", jeonse: "보증금을 늦게 돌려받고 새 집을 구했습니다.", ownLoan: "대출은 그대로 매달 나갑니다.", ownFree: "빚 없는 집은 그대로입니다.", parents: "부모님 집에 계속 살며 공공임대를 기다립니다." }[p.tenure]],
-        ["일", p.lostJob ? "일자리는 없지만 자원봉사로 갈 곳이 생겼습니다." : "같은 자리를 한 해 더 지켰습니다."],
-        ["돈", "배당은 조금 늘었지만, 등급 앱은 매달 등급을 알려 줍니다."],
-        ["사람", "단톡방에서 등급 얘기는 금지어가 됐습니다. 그래도 다들 몰래 확인합니다."],
       ];
     },
   },
@@ -854,7 +818,20 @@ window.ENDINGS = {
   },
 };
 
-window.ENDING_ORDER = ["happy", "normal", "despair"];
+window.ENDING_ORDER = ["despair", "happy"];
+
+// 결과 카드에 쓰는 칭호와 명대사입니다. 칭호는 결말과 등급의 조합으로 정합니다.
+// 등급을 공개하지 않은 공유 링크에서는 none 칭호를 씁니다.
+window.RESULT = {
+  nick: {
+    happy: { A: "결국 밥 사는 사람", B: "단톡방 평화 유지군", C: "확성기 든 사람", D: "초코를 이긴 사람", none: "등급 없이 잘 사는 사람" },
+    despair: { A: "초코의 옆집 사람", B: "단톡방 마지막 생존자", C: "챗봇이 유일한 친구인 사람", D: "D 아래 칸을 발견한 사람", none: "챗봇만 연락하는 사람" },
+  },
+  quote: {
+    happy: { who: "태호", s: "그때 등급 가지고 긁은 거 미안하다. 근데 밥은 등급 높았던 놈들이 사라" },
+    despair: { who: "상담 챗봇 배당이", s: "이번 달도 힘내세요 😊" },
+  },
+};
 
 // ---------- 빠르게 읽기 ----------
 // 빠르게 읽기에서는 장면마다 아래 문단만 보여 줍니다. 선택지는 천천히 읽기와 같습니다.

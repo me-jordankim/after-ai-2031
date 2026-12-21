@@ -1,11 +1,13 @@
 // 배당일 화면 동작입니다.
-// 첫 화면 → 조건 입력(모두 선택) → 이야기(전체판 또는 3분 요약판) → 결말(행복·평범·절망 탭) 순서로 진행합니다.
+// 첫 화면 → 조건 입력(모두 선택) → 이야기(천천히 읽기 또는 빠르게 읽기) → 결말 순서로 진행합니다.
+// 처음은 절망편이고 늘 절망 결말로 끝납니다. 절망편을 끝까지 읽으면 희망편이 열립니다.
 // 조건과 진행 상황은 이 브라우저의 localStorage에만 저장합니다.
 // 공유 링크(/r/코드)로 들어오면 보낸 사람의 결말을 먼저 보여 줍니다.
 (() => {
   const SAVE_KEY = "baedangil.save.v3";
   const PROFILE_KEY = "baedangil.profile.v2";
   const FRIEND_KEY = "baedangil.friend.v1";
+  const HOPE_KEY = "baedangil.hope.v1"; // 절망편을 끝까지 읽으면 1이 되고, 희망편이 열립니다.
   const REPO_URL = "https://github.com/me-jordankim/after-ai-2031";
   // 선택 뒤 장면은 한 번에 띄우고, 문단마다 살짝 늦게 나타나게만 합니다. 스크롤은 독자가 직접 합니다.
   const FADE_STEP_MS = 60;
@@ -21,6 +23,7 @@
 
   let raw = {}; // 독자가 고른 조건 원본
   let mode = "full";
+  let scenario = "despair"; // despair: 절망편(기본), hope: 희망편
   let state;
   let log; // [{ node, choice, text }] 진행 기록
   let queue = [];
@@ -37,7 +40,7 @@
       return fallback;
     }
   };
-  const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify({ raw, mode, log }));
+  const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify({ raw, mode, scenario, log }));
 
   const val = (v, s) => (typeof v === "function" ? v(s) : v);
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -306,12 +309,37 @@
     return `<div class="ending-summary"><h4>요약</h4><p class="logline">${esc(e.logline)}</p><ul>${rows}</ul></div>`;
   };
 
+  // 결과 카드: 큰 등급 글자, 칭호, 등급제가 통과됐다면 달라졌을 배당, 명대사입니다.
+  // grade가 없으면(공유 링크에서 등급을 숨긴 경우) 물음표와 결말 칭호만 보여 줍니다.
+  const won = (n) => n.toLocaleString("ko-KR");
+  const resultCardHtml = (key, grade, reason, who) => {
+    const R = window.RESULT;
+    const nick = R.nick[key][grade || "none"];
+    const q = R.quote[key];
+    const rows = [];
+    if (grade && reason) rows.push(["등급 사유", reason]);
+    if (grade) {
+      const diff = window.GRADE_PAY[grade] - window.NOW_PAY;
+      rows.push(["등급제가 통과됐다면", `배당이 매달 ${won(Math.abs(diff))}원 ${diff > 0 ? "늘었을" : "줄었을"} 뻔`]);
+    }
+    return `
+      <div class="result-card rc-${key}">
+        <p class="rc-who">${esc(who)}</p>
+        <div class="rc-grade">${grade ? esc(grade) : "?"}<small>등급</small></div>
+        <p class="rc-nick">${esc(nick)}</p>
+        <p class="rc-ending"><span class="mark-${key}">${esc(window.ENDINGS[key].label)}</span> · ${esc(window.ENDINGS[key].title)}</p>
+        ${rows.length ? `<ul class="rc-rows">${rows.map(([k, v]) => `<li><span>${esc(k)}</span>${esc(v)}</li>`).join("")}</ul>` : ""}
+        <blockquote class="rc-quote"><p>${esc(q.s)}</p><cite>${esc(q.who)}</cite></blockquote>
+      </div>`;
+  };
+
   const showEnding = () => {
     const reached = window.decideEnding(state);
     const e = window.ENDINGS[reached];
     enqueue(() => append(el("div", `ending-mark mark-${reached}`, `${esc(e.label)} · ${esc(e.title)}`)));
     endingBlocks(reached, state).forEach((b) => enqueue(() => append(blockEl(b))));
     enqueue(() => {
+      if (scenario === "despair") localStorage.setItem(HOPE_KEY, "1");
       append(endingPanel(reached));
       localStorage.removeItem(SAVE_KEY);
     });
@@ -319,24 +347,26 @@
 
   // 공개 범위의 기본값: 소득과 자산(보유 주택, 주식, 투자 규모)은 비공개입니다.
   const PRIVATE_BY_DEFAULT = ["income", "extra", "stocks", "size"];
-  const SHARE_LABELS = { choices: "내가 고른 길" };
+  const SHARE_LABELS = { choices: "내가 고른 길", grade: "내 등급" };
 
   // 입력한 항목만 공개 여부를 고릅니다. 입력하지 않은 항목은 기본값으로 읽었으므로 늘 공개로 둡니다.
   const defaultShown = () => {
-    const shown = new Set(window.ShareCode.DISCLOSE_KEYS.filter((k) => k !== "choices" && raw[k] == null));
-    for (const k of window.ShareCode.DISCLOSE_KEYS) if (k === "choices" || (raw[k] != null && !PRIVATE_BY_DEFAULT.includes(k))) shown.add(k);
+    const extra = ["choices", "grade"];
+    const shown = new Set(window.ShareCode.DISCLOSE_KEYS.filter((k) => !extra.includes(k) && raw[k] == null));
+    for (const k of window.ShareCode.DISCLOSE_KEYS) if (extra.includes(k) || (raw[k] != null && !PRIVATE_BY_DEFAULT.includes(k))) shown.add(k);
     return shown;
   };
 
   const shareUrl = (reached, shown) => {
     const choices = log.filter((l) => l.choice != null).map((l) => l.choice);
-    const code = window.ShareCode.encode({ raw, shown, ending: reached, mode, choices });
+    const code = window.ShareCode.encode({ raw, shown, ending: reached, mode, choices, grade: state.p.grade });
     return `${location.origin}/r/${code}`;
   };
 
   const discloseItems = () =>
-    window.ShareCode.DISCLOSE_KEYS.filter((k) => k === "choices" || raw[k] != null).map((k) => {
+    window.ShareCode.DISCLOSE_KEYS.filter((k) => k === "choices" || k === "grade" || raw[k] != null).map((k) => {
       if (k === "choices") return [k, SHARE_LABELS.choices, ""];
+      if (k === "grade") return [k, SHARE_LABELS.grade, state.p.grade];
       const f = window.PROFILE_FIELDS.find((x) => x.key === k);
       return [k, f.label, [].concat(raw[k]).map((v) => labelOf(k, v)).join(", ")];
     });
@@ -387,11 +417,28 @@
   const endingPanel = (reached) => {
     const panel = el("section", "ending-panel");
     const shown = defaultShown();
+    const shownNow = shown;
     let url = shareUrl(reached, shown);
     const tabs = window.ENDING_ORDER.map(
       (k) => `<button class="tab tab-${k}${k === reached ? " active" : ""}" data-k="${k}">${esc(window.ENDINGS[k].label)}${k === reached ? "<em>내 결말</em>" : ""}</button>`
     ).join("");
     panel.innerHTML = `
+      ${resultCardHtml(reached, state.p.grade, window.gradeReason(state.p), "2031년의 나")}
+      ${
+        scenario === "despair"
+          ? `<div class="hope-box">
+        <h4>희망편이 열렸습니다</h4>
+        <p>같은 일주일을 한 번 더 삽니다. 이번에는 내 선택에 따라 희망 결말에 닿을 수 있습니다.</p>
+        <button class="continue" data-act="hope">희망편 시작하기</button>
+      </div>`
+          : reached === "despair"
+            ? `<div class="hope-box">
+        <h4>이번에도 절망 결말입니다</h4>
+        <p>다른 선택을 하면 희망 결말에 닿을 수 있습니다.</p>
+        <button class="continue" data-act="same">다른 선택으로 다시 하기</button>
+      </div>`
+            : ""
+      }
       ${friendCompareHtml(reached)}
       <div class="share-box">
         <h4>내 결말 보내기</h4>
@@ -403,16 +450,20 @@
           <button class="ghost" data-act="copy">링크 복사</button>
         </div>
       </div>
-      <h3>다른 결말도 읽어 보기</h3>
+      ${
+        scenario === "hope"
+          ? `<h3>두 결말 읽어 보기</h3>
       <div class="tabs" role="tablist">${tabs}</div>
-      <div class="tab-body"></div>
+      <div class="tab-body"></div>`
+          : ""
+      }
       <div class="recap">
         <h4>내가 고른 길</h4>
         <ol class="picks">${log.filter((l) => l.choice != null).map((l) => `<li>${esc(l.text || "")}</li>`).join("")}</ol>
       </div>
       <p class="disclaimer">이 이야기는 소설입니다. 숫자와 전망은 지어낸 것이니 투자나 집 문제를 정하는 근거로 삼지 말아 주세요.</p>
       <div class="end-actions">
-        <button class="continue" data-act="same">다른 선택으로 다시 읽기</button>
+        ${scenario === "hope" && reached === "happy" ? `<button class="continue" data-act="same2">다른 선택으로 다시 읽기</button>` : ""}
         <button class="ghost" data-act="change">내 상황 바꿔 다시 읽기</button>
         <button class="ghost" data-act="mode">${mode === "quick" ? "천천히 다시 읽기" : "빠르게 다시 읽기"}</button>
       </div>
@@ -459,13 +510,14 @@
       })
     );
     const on = (act, fn) =>
-      panel.querySelector(`[data-act="${act}"]`).addEventListener("click", (ev) => {
+      panel.querySelector(`[data-act="${act}"]`)?.addEventListener("click", (ev) => {
         ev.stopPropagation();
         fn();
       });
     const e = window.ENDINGS[reached];
     on("share", async () => {
-      const text = `5년 뒤 나는 ${e.label}에 닿았습니다. ${e.logline} 당신은 어떤 결말일까요?`;
+      const nick = window.RESULT.nick[reached][shownNow.has("grade") ? state.p.grade : "none"];
+      const text = shownNow.has("grade") ? `AI가 매긴 내 등급은 ${state.p.grade}, 칭호는 ${nick}입니다. 당신은 몇 등급일까요?` : `5년 뒤 나의 칭호는 ${nick}입니다. 당신은 몇 등급일까요?`;
       if (navigator.share) {
         try {
           await navigator.share({ title: "배당일", text, url });
@@ -477,13 +529,18 @@
       toast((await copyText(url)) ? "링크를 복사했습니다." : "이 브라우저에서는 자동으로 복사하지 못했습니다. 주소를 길게 눌러 복사해 주세요.");
     });
     on("copy", async () => toast((await copyText(url)) ? "링크를 복사했습니다." : "이 브라우저에서는 자동으로 복사하지 못했습니다. 주소를 길게 눌러 복사해 주세요."));
-    on("same", () => startStory(false));
+    on("same", () => startStory(false, true));
+    on("same2", () => startStory(false, true));
+    on("hope", () => {
+      scenario = "hope";
+      startStory(false, true);
+    });
     on("change", () => openProfile());
     on("mode", () => {
       mode = mode === "quick" ? "full" : "quick";
       startStory(false, true);
     });
-    show(reached);
+    if (body) show(reached);
     return panel;
   };
 
@@ -500,14 +557,17 @@
     sessionStorage.setItem(FRIEND_KEY, JSON.stringify({ ending: data.ending }));
     const tags = window.PROFILE_FIELDS.filter((f) => data.raw[f.key] != null).flatMap((f) => [].concat(data.raw[f.key]).map((v) => labelOf(f.key, v)));
     $("shared-body").innerHTML = `
-      <h2 class="profile-title">5년 뒤, 이 사람은<br /><span class="mark-${data.ending}">${esc(e.label)}</span>에 닿았습니다</h2>
-      <p class="shared-logline">${esc(e.logline)}</p>
+      ${resultCardHtml(data.ending, data.grade, data.shown.has("job") ? window.gradeReason(s.p) : null, "이 사람의 2031년")}
       ${tags.length ? `<p class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : ""}
-      <details class="shared-more">
-        <summary>이 사람의 2031년 자세히 보기</summary>
-        ${summaryHtml(data.ending, s, data.shown)}
-        ${picked.length ? `<h4 class="sub">이 사람이 고른 길</h4><ol class="picks">${picked.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}
-      </details>`;
+      ${summaryHtml(data.ending, s, data.shown)}
+      ${
+        picked.length
+          ? `<details class="shared-more">
+        <summary>이 사람이 고른 길 보기</summary>
+        <ol class="picks">${picked.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
+      </details>`
+          : ""
+      }`;
   };
 
   // ---------- 화면 전환 ----------
@@ -527,8 +587,11 @@
     if (saved) {
       raw = saved.raw || {};
       mode = saved.mode || "full";
+      scenario = saved.scenario || "despair";
     } else if (!keepRaw && !raw) raw = {};
     state = freshState(raw);
+    state.scenario = scenario;
+    story.appendChild(el("p", `scenario-mark sm-${scenario}`, scenario === "hope" ? "희망편" : "절망편"));
     renderStats();
     log = [];
     window.scrollTo({ top: 0 });
@@ -580,6 +643,16 @@
   if (read(SAVE_KEY, null)?.log?.length) {
     resumeBtn.hidden = false;
     bind("resume", () => startStory(true));
+  }
+
+  const hopeBtn = $("hope-start");
+  if (localStorage.getItem(HOPE_KEY)) {
+    hopeBtn.hidden = false;
+    bind("hope-start", () => {
+      scenario = "hope";
+      raw = read(PROFILE_KEY, {});
+      startStory(false, true);
+    });
   }
 
   const code = sharedCode();

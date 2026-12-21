@@ -314,3 +314,41 @@ a { color: var(--accent); }
 .shared-more summary { cursor: pointer; padding: 12px 0; color: var(--ink-dim); min-height: 44px; display: flex; align-items: center; }
 .shared-more[open] summary { color: var(--ink); }
 .shared .muted.small { margin-top: 12px; }
+
+/* ---------- 결과 카드 ---------- */
+.result-card {
+  --rc: var(--accent);
+  margin: 8px 0 28px; padding: 26px 22px 22px; text-align: center;
+  border: 1px solid var(--rc); border-radius: 20px;
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--rc) 18%, transparent), transparent 70%), var(--bg-soft);
+  font-family: var(--sans);
+}
+.rc-happy { --rc: var(--happy); }
+.rc-normal { --rc: var(--normal); }
+.rc-despair { --rc: var(--despair); }
+.rc-who { margin: 0; font-size: 13px; letter-spacing: 0.08em; color: var(--ink-dim); }
+.rc-grade { margin: 6px 0 0; font-family: var(--serif); font-size: 96px; font-weight: 700; line-height: 1; color: var(--rc); }
+.rc-grade small { display: block; margin-top: 4px; font-family: var(--sans); font-size: 13px; font-weight: 400; color: var(--ink-dim); }
+.rc-nick { margin: 14px 0 4px; font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.rc-ending { margin: 0 0 16px; font-size: 14px; color: var(--ink-dim); }
+.rc-rows { list-style: none; margin: 0 0 16px; padding: 12px 0 0; border-top: 1px solid var(--line); text-align: left; font-size: 14px; line-height: 1.6; }
+.rc-rows li { display: flex; gap: 12px; padding: 4px 0; }
+.rc-rows span { flex: 0 0 auto; min-width: 7.5em; color: var(--ink-dim); }
+.rc-quote { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--bg); text-align: left; }
+.rc-quote p { margin: 0; font-family: var(--serif); font-size: 16px; line-height: 1.6; }
+.rc-quote p::before { content: "“"; color: var(--rc); }
+.rc-quote p::after { content: "”"; color: var(--rc); }
+.rc-quote cite { display: block; margin-top: 6px; font-size: 12px; font-style: normal; color: var(--ink-dim); }
+@media (max-width: 360px) {
+  .rc-grade { font-size: 80px; }
+  .rc-rows li { flex-direction: column; gap: 0; }
+}
+
+/* ---------- 절망편, 희망편 ---------- */
+.scenario-mark { margin: 0 0 8px; font-family: var(--sans); font-size: 13px; letter-spacing: 0.12em; }
+.sm-despair { color: var(--despair); }
+.sm-hope { color: var(--happy); }
+.hope-box { margin: 0 0 28px; padding: 20px; border: 1px solid var(--happy); border-radius: 16px; background: rgba(143, 199, 154, 0.08); font-family: var(--sans); }
+.hope-box h4 { margin: 0 0 6px; font-size: 17px; color: var(--happy); }
+.hope-box p { margin: 0 0 14px; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.hope-box .continue { width: 100%; }
