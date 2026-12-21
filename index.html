@@ -2,48 +2,71 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#11141b" />
   <title>배당일</title>
   <meta name="description" content="2031년, 화폐는 남고 일자리는 사라졌습니다. 지금 당신의 조건에 맞춰 갈라지는 짧은 인터랙티브 소설입니다." />
-  <meta property="og:title" content="배당일" />
-  <meta property="og:description" content="2031년, 화폐는 남고 일자리는 사라졌습니다. 지금 당신의 조건에 맞춰 갈라지는 짧은 인터랙티브 소설입니다." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="배당일 · 5년 뒤 나의 결말은?" />
+  <meta property="og:description" content="2031년, 화폐는 남고 일자리는 사라졌습니다. 지금 당신의 조건에 맞춰 행복, 평범, 절망 결말로 갈라지는 짧은 소설입니다." />
+  <meta property="og:image" content="/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <div id="stats" class="stats" hidden></div>
 
   <main class="page">
-    <section id="intro" class="intro">
+    <section id="intro" class="intro" hidden>
       <p class="kicker">짧은 인터랙티브 소설</p>
       <h1>배당일</h1>
-      <p class="lede">2031년. 화폐는 사라지지 않았고, 일자리는 사라졌습니다.<br />사람들은 매달 25일 국민AI배당을 받아 삽니다.</p>
-      <p class="how">먼저 지금 당신의 나이, 직업, 집, 투자 상황을 고르면 5년 뒤 당신의 이야기가 그에 맞게 펼쳐집니다. 모든 항목은 선택 입력이며, 하나도 고르지 않아도 읽을 수 있습니다. 이야기 중간에 직접 고른 선택에 따라 행복, 평범, 절망 결말 가운데 하나에 닿습니다. 한 번 읽는 데 10분쯤 걸립니다.</p>
+      <p class="lede">2031년. 화폐는 사라지지 않았고, 일자리는 사라졌습니다. 사람들은 매달 25일 국민AI배당을 받아 삽니다.</p>
+      <p class="how">지금 당신의 나이, 직업, 집, 투자 상황을 고르면 5년 뒤 당신의 이야기가 그에 맞게 펼쳐집니다. 모든 항목은 선택 입력입니다. 이야기 중간에 직접 고른 선택에 따라 행복, 평범, 절망 결말 가운데 하나에 닿습니다.</p>
       <div class="intro-actions">
-        <button id="begin" class="continue">시작하기</button>
-        <button id="resume" class="ghost" hidden>읽던 곳부터 이어 읽기</button>
+        <button id="begin-full" class="continue">전체판 읽기 <small>10분</small></button>
+        <button id="begin-quick" class="ghost">3분 요약판 <small>3분</small></button>
+        <button id="resume" class="link" hidden>읽던 곳부터 이어 읽기</button>
+      </div>
+    </section>
+
+    <section id="shared" class="shared" hidden>
+      <p class="kicker">친구가 보낸 결말</p>
+      <h2 class="profile-title">2031년, 이 사람은</h2>
+      <div id="shared-body"></div>
+      <p class="how">당신의 조건이라면 어떤 결말에 닿을까요? 다 읽고 나면 이 결말과 나란히 비교해 볼 수 있습니다.</p>
+      <div class="intro-actions">
+        <button id="shared-full" class="continue">나도 읽어 보기 <small>10분</small></button>
+        <button id="shared-quick" class="ghost">3분 요약판 <small>3분</small></button>
       </div>
     </section>
 
     <section id="profile" class="profile" hidden>
-      <p class="kicker">지금 당신의 상황</p>
+      <p class="kicker">지금 당신의 상황 · <span id="mode-label"></span></p>
       <h2 class="profile-title">2026년의 당신</h2>
-      <p class="how">해당하는 항목만 골라 주세요. 고르지 않은 항목은 기본 설정으로 채워 이야기가 이어집니다. 한 번 더 누르면 선택이 풀립니다. 입력한 내용은 이 브라우저에만 저장되며 어디에도 전송되지 않습니다.</p>
+      <p class="how">해당하는 항목만 골라 주세요. 한 번 더 누르면 선택이 풀립니다. 소득을 입력하지 않으면 2026년 기준 중위소득으로, 보유 주택과 주식을 입력하지 않으면 없음으로 계산합니다. 입력한 내용은 이 브라우저에만 저장되며 어디에도 전송되지 않습니다.</p>
       <div id="profile-fields"></div>
       <div class="profile-actions">
         <button id="profile-start" class="continue">이 조건으로 읽기</button>
         <button id="profile-skip" class="ghost">입력 없이 읽기</button>
-        <button id="profile-reset" class="link">선택 초기화</button>
-        <span id="profile-count" class="muted"></span>
+        <div class="profile-meta">
+          <button id="profile-reset" class="link">선택 초기화</button>
+          <button id="profile-back" class="link">처음으로</button>
+          <span id="profile-count" class="muted"></span>
+        </div>
       </div>
     </section>
 
     <article id="story" class="story"></article>
   </main>
 
-  <script src="story.js"></script>
-  <script src="app.js"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/story.js"></script>
+  <script src="/share.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>
