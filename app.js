@@ -7,12 +7,9 @@
   const PROFILE_KEY = "baedangil.profile.v2";
   const FRIEND_KEY = "baedangil.friend.v1";
   const REPO_URL = "https://github.com/me-jordankim/after-ai-2031";
-  // 문단 사이 간격입니다. 짧은 문장은 빨리, 긴 문장은 읽을 시간만큼 조금 더 기다립니다.
-  const PACE = { full: { base: 100, perChar: 7, max: 420 }, quick: { base: 80, perChar: 5, max: 300 } };
-  const stepMs = (len) => {
-    const p = PACE[mode];
-    return Math.min(p.max, p.base + len * p.perChar);
-  };
+  // 선택 뒤 장면은 한 번에 띄우고, 문단마다 살짝 늦게 나타나게만 합니다. 스크롤은 독자가 직접 합니다.
+  const FADE_STEP_MS = 60;
+  const FADE_MAX_STEPS = 8;
 
   const $ = (id) => document.getElementById(id);
   const story = $("story");
@@ -29,7 +26,9 @@
   let queue = [];
   let timer = null;
   let instant = false;
-  let lastLen = 0; // 방금 띄운 문단의 글자 수
+  let fadeIndex = 0; // 이번에 띄우는 장면에서 몇 번째 문단인지
+  let anchorNext = false; // 다음에 붙는 요소를 화면 맨 위로 올릴지
+  let anchorEl = null;
 
   const read = (key, fallback, store = localStorage) => {
     try {
@@ -176,20 +175,24 @@
 
   const enqueue = (fn) => {
     queue.push(fn);
-    if (!timer) pump();
-    else more.hidden = false;
-  };
-  const pump = () => {
-    if (!queue.length) {
-      timer = null;
-      more.hidden = true;
-      return;
-    }
-    lastLen = 0;
-    queue.shift()();
     if (instant) return pump();
-    more.hidden = !queue.length;
-    timer = setTimeout(pump, lastLen ? stepMs(lastLen) : 0);
+    if (!timer) {
+      timer = true;
+      queueMicrotask(pump);
+    }
+  };
+  // 쌓인 장면을 한 번에 그립니다. 다 그린 뒤 방금 고른 선택이 화면 위쪽에 오도록 한 번만 스크롤합니다.
+  const pump = () => {
+    timer = true;
+    while (queue.length) queue.shift()();
+    timer = null;
+    more.hidden = true;
+    fadeIndex = 0;
+    if (anchorEl && !instant) {
+      const top = anchorEl.getBoundingClientRect().top + window.scrollY - 24;
+      if (top > window.scrollY) window.scrollTo({ top, behavior: "smooth" });
+    }
+    anchorEl = null;
   };
   const flush = () => {
     clearTimeout(timer);
@@ -202,10 +205,15 @@
   };
 
   const append = (node) => {
-    lastLen = Math.max(1, node.textContent.length);
-    if (!instant) node.classList.add("enter");
+    if (!instant) {
+      node.classList.add("enter");
+      node.style.animationDelay = `${Math.min(fadeIndex++, FADE_MAX_STEPS) * FADE_STEP_MS}ms`;
+      if (anchorNext) {
+        anchorEl = node;
+        anchorNext = false;
+      }
+    }
     story.appendChild(node);
-    if (!instant) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
   };
 
   const showBlocks = (blocks) => {
@@ -258,6 +266,7 @@
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       box.remove();
+      anchorNext = true;
       advance(next);
     });
     box.appendChild(btn);
@@ -268,6 +277,7 @@
     const c = window.STORY[id].choices[i];
     [...story.querySelectorAll(".choices")].pop()?.remove();
     const text = val(c.text, state);
+    anchorNext = true;
     append(el("p", "chosen", esc(text)));
     applyEffect(c.effect);
     log.push({ node: id, choice: i, text });
@@ -538,13 +548,10 @@
       } else choose(step.node, step.choice);
     }
     instant = false;
+    anchorNext = false;
     save();
     window.scrollTo({ top: document.body.scrollHeight });
   };
-
-  document.addEventListener("click", () => {
-    if (timer) flush();
-  });
 
   const bind = (id, fn) =>
     $(id).addEventListener("click", (e) => {
