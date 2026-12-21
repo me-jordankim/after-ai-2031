@@ -327,7 +327,7 @@ a { color: var(--accent); }
 .rc-normal { --rc: var(--normal); }
 .rc-despair { --rc: var(--despair); }
 .rc-who { margin: 0; font-size: 13px; letter-spacing: 0.08em; color: var(--ink-dim); }
-.rc-grade { margin: 6px 0 0; font-family: var(--serif); font-size: 96px; font-weight: 700; line-height: 1; color: var(--rc); }
+.rc-grade { margin: 6px 0 0; font-family: var(--serif); font-size: clamp(52px, 17vw, 84px); font-weight: 700; line-height: 1; color: var(--rc); }
 .rc-grade small { display: block; margin-top: 4px; font-family: var(--sans); font-size: 13px; font-weight: 400; color: var(--ink-dim); }
 .rc-nick { margin: 14px 0 4px; font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
 .rc-ending { margin: 0 0 16px; font-size: 14px; color: var(--ink-dim); }
@@ -340,7 +340,6 @@ a { color: var(--accent); }
 .rc-quote p::after { content: "”"; color: var(--rc); }
 .rc-quote cite { display: block; margin-top: 6px; font-size: 12px; font-style: normal; color: var(--ink-dim); }
 @media (max-width: 360px) {
-  .rc-grade { font-size: 80px; }
   .rc-rows li { flex-direction: column; gap: 0; }
 }
 

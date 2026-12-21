@@ -295,39 +295,30 @@
   };
 
   // 요약 줄마다 필요한 정보입니다. 공유받은 화면에서는 공개된 정보로 쓸 수 있는 줄만 보여 줍니다.
-  const ROW_NEEDS = { 집: ["tenure", "extra", "region"], 일: ["job"], 돈: ["stocks", "choices"], 사람: [] };
+  const ROW_NEEDS = { "처음 한 일": ["choices"], 집: ["tenure"], 통장: [], 사람: ["choices"] };
   const summaryHtml = (key, s, known) => {
     const e = window.ENDINGS[key];
     const ok = ([k]) => {
       if (!known) return true;
       const needs = [...(ROW_NEEDS[k] || [])];
-      if (k === "돈" && s.p.aiStock) needs.push("size");
       return needs.every((n) => known.has(n));
     };
-    const rows = e.summary(s).filter(ok).map(([k, v]) => `<li><span>${esc(k)}</span>${esc(v)}</li>`).join("");
+    const rows = e.summary(s).filter(([, v]) => v).filter(ok).map(([k, v]) => `<li><span>${esc(k)}</span>${esc(v)}</li>`).join("");
     return `<div class="ending-summary"><h4>요약</h4><p class="logline">${esc(e.logline)}</p><ul>${rows}</ul></div>`;
   };
 
-  // 결과 카드: 큰 등급 글자, 칭호, 등급제가 통과됐다면 달라졌을 배당, 명대사입니다.
-  // grade가 없으면(공유 링크에서 등급을 숨긴 경우) 물음표와 결말 칭호만 보여 줍니다.
-  const won = (n) => n.toLocaleString("ko-KR");
-  const resultCardHtml = (key, grade, reason, who) => {
+  // 결과 카드: 새해 첫날 잔고(큰 글씨), 칭호, 명대사입니다.
+  // first는 1장에서 처음 한 일입니다. 공유 링크에서 고른 길을 숨기면 null이고, 그때는 결말 칭호만 씁니다.
+  const resultCardHtml = (key, first, who) => {
     const R = window.RESULT;
-    const nick = R.nick[key][grade || "none"];
+    const nick = R.nick[key][first || "unknown"];
     const q = R.quote[key];
-    const rows = [];
-    if (grade && reason) rows.push(["등급 사유", reason]);
-    if (grade) {
-      const diff = window.GRADE_PAY[grade] - window.NOW_PAY;
-      rows.push(["등급제가 통과됐다면", `배당이 매달 ${won(Math.abs(diff))}원 ${diff > 0 ? "늘었을" : "줄었을"} 뻔`]);
-    }
     return `
       <div class="result-card rc-${key}">
         <p class="rc-who">${esc(who)}</p>
-        <div class="rc-grade">${grade ? esc(grade) : "?"}<small>등급</small></div>
+        <div class="rc-grade">${esc(R.big[key])}<small>${esc(R.bigLabel)}</small></div>
         <p class="rc-nick">${esc(nick)}</p>
         <p class="rc-ending"><span class="mark-${key}">${esc(window.ENDINGS[key].label)}</span> · ${esc(window.ENDINGS[key].title)}</p>
-        ${rows.length ? `<ul class="rc-rows">${rows.map(([k, v]) => `<li><span>${esc(k)}</span>${esc(v)}</li>`).join("")}</ul>` : ""}
         <blockquote class="rc-quote"><p>${esc(q.s)}</p><cite>${esc(q.who)}</cite></blockquote>
       </div>`;
   };
@@ -346,12 +337,12 @@
 
   // 공개 범위의 기본값: 소득과 자산(보유 주택, 주식, 투자 규모)은 비공개입니다.
   const PRIVATE_BY_DEFAULT = ["income", "extra", "stocks", "size"];
-  const SHARE_LABELS = { choices: "내가 고른 길", grade: "내 등급" };
+  const SHARE_LABELS = { choices: "내가 고른 길" };
 
   // 입력한 항목만 공개 여부를 고릅니다. 입력하지 않은 항목은 기본값으로 읽었으므로 늘 공개로 둡니다.
   const defaultShown = () => {
-    const extra = ["choices", "grade"];
-    const shown = new Set(window.ShareCode.DISCLOSE_KEYS.filter((k) => !extra.includes(k) && raw[k] == null));
+    const extra = ["choices"];
+    const shown = new Set(window.ShareCode.DISCLOSE_KEYS.filter((k) => k !== "grade" && !extra.includes(k) && raw[k] == null));
     for (const k of window.ShareCode.DISCLOSE_KEYS) if (extra.includes(k) || (raw[k] != null && !PRIVATE_BY_DEFAULT.includes(k))) shown.add(k);
     return shown;
   };
@@ -363,9 +354,8 @@
   };
 
   const discloseItems = () =>
-    window.ShareCode.DISCLOSE_KEYS.filter((k) => k === "choices" || k === "grade" || raw[k] != null).map((k) => {
+    window.ShareCode.DISCLOSE_KEYS.filter((k) => k === "choices" || (k !== "grade" && raw[k] != null)).map((k) => {
       if (k === "choices") return [k, SHARE_LABELS.choices, ""];
-      if (k === "grade") return [k, SHARE_LABELS.grade, state.p.grade];
       const f = window.PROFILE_FIELDS.find((x) => x.key === k);
       return [k, f.label, [].concat(raw[k]).map((v) => labelOf(k, v)).join(", ")];
     });
@@ -422,7 +412,7 @@
       (k) => `<button class="tab tab-${k}${k === reached ? " active" : ""}" data-k="${k}">${esc(window.ENDINGS[k].label)}${k === reached ? "<em>내 결말</em>" : ""}</button>`
     ).join("");
     panel.innerHTML = `
-      ${resultCardHtml(reached, state.p.grade, window.gradeReason(state.p), "2031년의 나")}
+      ${resultCardHtml(reached, state.flags.first, "2031년의 나")}
       ${
         scenario === "despair"
           ? `<div class="hope-box">
@@ -512,8 +502,8 @@
       });
     const e = window.ENDINGS[reached];
     on("share", async () => {
-      const nick = window.RESULT.nick[reached][shownNow.has("grade") ? state.p.grade : "none"];
-      const text = shownNow.has("grade") ? `AI가 매긴 내 등급은 ${state.p.grade}, 칭호는 ${nick}입니다. 당신은 몇 등급일까요?` : `5년 뒤 나의 칭호는 ${nick}입니다. 당신은 몇 등급일까요?`;
+      const nick = window.RESULT.nick[reached][(shownNow.has("choices") && state.flags.first) || "unknown"];
+      const text = `크리스마스 아침, 통장에 184억이 잘못 들어왔습니다. 일주일 뒤 제 칭호는 ${nick}입니다. 당신이라면 뭘 하시겠어요?`;
       if (navigator.share) {
         try {
           await navigator.share({ title: "배당일", text, url });
@@ -549,7 +539,7 @@
     sessionStorage.setItem(FRIEND_KEY, JSON.stringify({ ending: data.ending }));
     const tags = window.PROFILE_FIELDS.filter((f) => data.raw[f.key] != null).flatMap((f) => [].concat(data.raw[f.key]).map((v) => labelOf(f.key, v)));
     $("shared-body").innerHTML = `
-      ${resultCardHtml(data.ending, data.grade, data.shown.has("job") ? window.gradeReason(s.p) : null, "이 사람의 2031년")}
+      ${resultCardHtml(data.ending, data.shown.has("choices") ? s.flags.first : null, "이 사람의 2031년")}
       ${tags.length ? `<p class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : ""}
       ${summaryHtml(data.ending, s, data.shown)}
       ${
