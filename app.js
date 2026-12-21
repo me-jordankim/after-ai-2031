@@ -295,7 +295,7 @@
 
   // 공개 범위의 기본값: 소득과 자산(보유 주택, 주식, 투자 규모)은 비공개입니다.
   const PRIVATE_BY_DEFAULT = ["income", "extra", "stocks", "size"];
-  const SHARE_LABELS = { choices: "이야기 속 선택" };
+  const SHARE_LABELS = { choices: "내가 고른 길" };
 
   // 입력한 항목만 공개 여부를 고릅니다. 입력하지 않은 항목은 기본값으로 읽었으므로 늘 공개로 둡니다.
   const defaultShown = () => {
@@ -312,7 +312,7 @@
 
   const discloseItems = () =>
     window.ShareCode.DISCLOSE_KEYS.filter((k) => k === "choices" || raw[k] != null).map((k) => {
-      if (k === "choices") return [k, SHARE_LABELS.choices, `${log.filter((l) => l.choice != null).length}개`];
+      if (k === "choices") return [k, SHARE_LABELS.choices, ""];
       const f = window.PROFILE_FIELDS.find((x) => x.key === k);
       return [k, f.label, [].concat(raw[k]).map((v) => labelOf(k, v)).join(", ")];
     });
@@ -390,7 +390,7 @@
       <div class="end-actions">
         <button class="continue" data-act="same">같은 조건으로 다시 읽기</button>
         <button class="ghost" data-act="change">조건 바꿔 다시 읽기</button>
-        <button class="ghost" data-act="mode">${mode === "quick" ? "전체판으로 읽기" : "3분 요약판으로 읽기"}</button>
+        <button class="ghost" data-act="mode">${mode === "quick" ? "전체판으로 읽기" : "요약판으로 읽기"}</button>
       </div>
       <p class="repo">이 소설의 소스 코드 <a href="${REPO_URL}" target="_blank" rel="noopener">${REPO_URL.replace("https://", "")}</a></p>`;
 
