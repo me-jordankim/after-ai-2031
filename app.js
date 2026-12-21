@@ -6,7 +6,7 @@
   const SAVE_KEY = "baedangil.save.v3";
   const PROFILE_KEY = "baedangil.profile.v2";
   const FRIEND_KEY = "baedangil.friend.v1";
-  const REPO_URL = "https://github.com/me-jordankim/baedangil";
+  const REPO_URL = "https://github.com/me-jordankim/after-ai-2031";
   const STEP_MS = { full: 650, quick: 380 };
 
   const $ = (id) => document.getElementById(id);
