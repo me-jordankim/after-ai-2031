@@ -7,7 +7,12 @@
   const PROFILE_KEY = "baedangil.profile.v2";
   const FRIEND_KEY = "baedangil.friend.v1";
   const REPO_URL = "https://github.com/me-jordankim/after-ai-2031";
-  const STEP_MS = { full: 650, quick: 380 };
+  // 문단 사이 간격입니다. 짧은 문장은 빨리, 긴 문장은 읽을 시간만큼 조금 더 기다립니다.
+  const PACE = { full: { base: 100, perChar: 7, max: 420 }, quick: { base: 80, perChar: 5, max: 300 } };
+  const stepMs = (len) => {
+    const p = PACE[mode];
+    return Math.min(p.max, p.base + len * p.perChar);
+  };
 
   const $ = (id) => document.getElementById(id);
   const story = $("story");
@@ -15,6 +20,7 @@
   const profileView = $("profile");
   const sharedView = $("shared");
   const statsBar = $("stats");
+  const more = $("more"); // 다음 문단이 이어서 나올 때 보이는 점 세 개
 
   let raw = {}; // 독자가 고른 조건 원본
   let mode = "full";
@@ -23,6 +29,7 @@
   let queue = [];
   let timer = null;
   let instant = false;
+  let lastLen = 0; // 방금 띄운 문단의 글자 수
 
   const read = (key, fallback, store = localStorage) => {
     try {
@@ -44,6 +51,7 @@
   const showOnly = (view) => {
     for (const v of [intro, profileView, sharedView]) v.hidden = v !== view;
     if (view) story.innerHTML = "";
+    more.hidden = true;
     statsBar.hidden = true; // 소설처럼 읽히도록 점수판은 보여 주지 않습니다.
   };
 
@@ -169,15 +177,19 @@
   const enqueue = (fn) => {
     queue.push(fn);
     if (!timer) pump();
+    else more.hidden = false;
   };
   const pump = () => {
     if (!queue.length) {
       timer = null;
+      more.hidden = true;
       return;
     }
+    lastLen = 0;
     queue.shift()();
     if (instant) return pump();
-    timer = setTimeout(pump, STEP_MS[mode]);
+    more.hidden = !queue.length;
+    timer = setTimeout(pump, lastLen ? stepMs(lastLen) : 0);
   };
   const flush = () => {
     clearTimeout(timer);
@@ -186,9 +198,11 @@
     instant = true;
     while (queue.length) queue.shift()();
     instant = prev;
+    more.hidden = true;
   };
 
   const append = (node) => {
+    lastLen = Math.max(1, node.textContent.length);
     if (!instant) node.classList.add("enter");
     story.appendChild(node);
     if (!instant) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
