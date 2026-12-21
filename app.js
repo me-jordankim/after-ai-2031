@@ -503,7 +503,7 @@
     const e = window.ENDINGS[reached];
     on("share", async () => {
       const nick = window.RESULT.nick[reached][(shownNow.has("choices") && state.flags.first) || "unknown"];
-      const text = `크리스마스 아침, 통장에 184억이 잘못 들어왔습니다. 일주일 뒤 제 칭호는 ${nick}입니다. 당신이라면 뭘 하시겠어요?`;
+      const text = `2031년, 회사에 사람은 저 한 명만 남았습니다. 일주일 뒤 제 칭호는 ${nick}입니다. 당신이라면 어떻게 버티시겠어요?`;
       if (navigator.share) {
         try {
           await navigator.share({ title: "배당일", text, url });
