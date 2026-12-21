@@ -332,7 +332,7 @@ window.STORY = {
       {
         text: '"미안한데, 내년엔 월세를 좀 올려야 할 것 같아."',
         effect: { savings: 60, flags: { raisedRent: true } },
-        after: [{ t: "d", s: "......응. 이해해. 그 강아지 이름이 뭔지만 알려 줘. 미워하게." }, th("초코래. 말은 안 했다.")],
+        after: [{ t: "d", s: "......응. 이해해. 그 강아지 이름이 뭔지만 알려 줘. 미워하게." }, th("강아지 이름은 초코래. 근데 이거 말해 주면 지수가 진짜 미워할 것 같아서 참았어.")],
         next: "work",
       },
       {
@@ -393,7 +393,7 @@ window.STORY = {
       th("누구는 집이 효자고, 누구는 집이 빚쟁이네.", (s) => ["owner", "landlord"].includes(P(s).role) && ["seoul", "metro"].includes(P(s).region)),
       { t: "notice", from: "부동산", if: (s) => ["owner", "landlord"].includes(P(s).role) && ["city", "rural"].includes(P(s).region), s: "우리 집 추정 시세 · 2026년 대비 14% 하락" },
       { t: "p", if: (s) => ["owner", "landlord"].includes(P(s).role) && ["city", "rural"].includes(P(s).region), s: "서울에 집을 산 동기는 집값 그래프를 단톡방에 올렸다. 다들 축하 대신 엄지 이모티콘 하나만 눌렀다. 제일 성의 없는 그 엄지로." },
-      th("나도 눌렀다. 그 엄지.", (s) => ["owner", "landlord"].includes(P(s).role) && ["city", "rural"].includes(P(s).region)),
+      th("나도 엄지만 눌렀지. 축하는 무슨, 배 아파 죽겠는데.", (s) => ["owner", "landlord"].includes(P(s).role) && ["city", "rural"].includes(P(s).region)),
 
       "창밖으로 놀이터가 보였다. 평일 낮인데 벤치마다 어른이 앉아 있었다. 그중 한 명은 지난달까지 동네 은행 창구에서 내 대출을 거절하던 직원이었다. 눈이 마주쳤다. 그 사람이 반갑게 손을 흔들었다.",
       th("반가워하지 마세요. 그때 거절당한 거 아직 기억하거든요. ...근데 이대로 있다간 나도 저 벤치에 앉겠네."),
